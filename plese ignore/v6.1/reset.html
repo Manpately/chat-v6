@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reset — ChatApp v6</title>
+<style>
+  :root{--card:#0b1220;--accent:#17a2b8;--muted:#9aa4b2}
+  body{margin:0;font-family:Inter,Arial;background:linear-gradient(180deg,#071018,#041018);color:#e6eef6;display:flex;align-items:center;justify-content:center;height:100vh}
+  .card{width:380px;padding:20px;border-radius:12px;background:linear-gradient(180deg,var(--card),#061021);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  h1{margin:0 0 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+  label{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+  input{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #16202b;background:#07121b;color:#e6eef6}
+  button{margin-top:12px;width:100%;padding:10px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer}
+  a{color:var(--muted);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Update your profile</h1>
+    <div class="meta">Make changes and press Update. Leave "New Password" empty to keep current password.</div>
+
+    <label>Username (readonly)</label>
+    <input id="username" readonly/>
+
+    <label>New Email</label><input id="email"/>
+
+    <label>New Phone</label><input id="phone"/>
+
+    <label>New Password (optional)</label><input id="new_password" type="password"/>
+
+    <button onclick="update()">Update</button>
+    <div style="margin-top:10px"><a href="login.html">Back to login</a></div>
+  </div>
+
+<script>
+(function init(){
+  const profile = localStorage.getItem('reset_profile');
+  if(profile){
+    const p = JSON.parse(profile);
+    document.getElementById('username').value = p.username || '';
+    document.getElementById('email').value = p.email || '';
+    document.getElementById('phone').value = p.phone || '';
+  } else {
+    // fallback: require username parameter
+    const u = localStorage.getItem('reset_username');
+    if(u) document.getElementById('username').value = u;
+  }
+})();
+
+async function update(){
+  const username = document.getElementById('username').value;
+  const email = document.getElementById('email').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const new_password = document.getElementById('new_password').value;
+  if(!username || !email || !phone){ alert('username, email, phone required'); return; }
+  try{
+    const res = await fetch('/api/update_user', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, email, phone, new_password})
+    });
+    const j = await res.json();
+    if(j.ok){
+      alert('Updated — please log in with new credentials if you changed password.');
+      localStorage.removeItem('reset_profile');
+      localStorage.removeItem('reset_username');
+      window.location='login.html';
+    } else alert(j.error || 'Update failed');
+  }catch(e){ alert('Network error'); console.error(e); }
+}
+</script>
+</body>
+</html>

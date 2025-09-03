@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Login — ChatApp v6</title>
+<style>
+  :root{
+    --bg:#0f1720; --card:#0b1220; --accent:#5865f2; --muted:#9aa4b2; --panel:#111318;
+  }
+  body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#0b1220 0,#07101a 100%);color:#e6eef6;display:flex;align-items:center;justify-content:center;height:100vh;}
+  .card{width:360px;background:linear-gradient(180deg,var(--card),#071122);padding:20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.6);}
+  h1{margin:0 0 12px;font-size:20px}
+  label{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #16202b;background:#0b1420;color:#e6eef6;margin-top:6px;box-sizing:border-box}
+  button{margin-top:14px;width:100%;padding:10px;border-radius:8px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+  a{color:var(--muted);font-size:13px;text-decoration:none}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .foot{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>Welcome back</h1>
+    <div>
+      <label>Username</label>
+      <input id="username" autocomplete="username" />
+      <label>Password</label>
+      <input id="password" type="password" autocomplete="current-password" />
+      <button onclick="login()">Sign in</button>
+      <div class="row" style="margin-top:10px">
+        <a href="register.html">Create account</a>
+        <a href="forgot.html">Forgot password?</a>
+      </div>
+      <div class="foot">This is a local demo app — run the backend first.</div>
+    </div>
+  </div>
+
+<script>
+async function login(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if(!username || !password){ alert('Enter username and password'); return; }
+  try{
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const j = await res.json();
+    if(j.ok){
+      localStorage.setItem('token', j.token);
+      localStorage.setItem('uid', j.user_id);
+      window.location.href = 'index.html';
+    } else {
+      alert(j.error || 'Login failed');
+    }
+  }catch(e){ alert('Network error'); console.error(e); }
+}
+</script>
+</body>
+</html>

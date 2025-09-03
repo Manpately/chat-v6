@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Python Chatroom</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #1e1e2e;
+      color: #f1f1f1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .chat-container {
+      width: 400px;
+      background: #2a2a3b;
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
+    }
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      background: #1e1e2e;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      margin: 6px 0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 80%;
+      clear: both;
+    }
+    .msg.me {
+      background: #4a90e2;
+      color: white;
+      margin-left: auto;
+      text-align: right;
+    }
+    .msg.peer {
+      background: #3a3a4d;
+      color: #e6e6e6;
+      margin-right: auto;
+      text-align: left;
+    }
+    .input-container {
+      display: flex;
+    }
+    #msg {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 15px;
+      margin-left: 5px;
+      border: none;
+      border-radius: 8px;
+      background: #4a90e2;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #357ab8;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-box" id="chat"></div>
+    <div class="input-container">
+      <input id="msg" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const username = prompt("Enter your username:") || "Anonymous";
+    const ws = new WebSocket("ws://localhost:8000");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      addMessage(data.username, data.text, "peer");
+    };
+
+    function sendMessage() {
+      const msgInput = document.getElementById("msg");
+      const msg = msgInput.value.trim();
+      if (msg.length === 0) return;
+      const payload = { username: username, text: msg };
+      ws.send(JSON.stringify(payload));
+      addMessage("Me", msg, "me");
+      msgInput.value = "";
+    }
+
+    function addMessage(user, text, type) {
+      const chat = document.getElementById("chat");
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add("msg", type);
+      msgDiv.innerHTML = `<strong>${user}:</strong> ${text}`;
+      chat.appendChild(msgDiv);
+      chat.scrollTop = chat.scrollHeight; // auto-scroll
+    }
+  </script>
+</body>
+</html>

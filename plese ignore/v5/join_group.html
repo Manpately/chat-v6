@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Join Group</title>
+  <style>
+    body{font-family:Arial;background:#f9fafb;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .card{background:white;padding:20px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.08);width:420px}
+    input, select{width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ddd}
+    button{padding:10px 14px;border:none;background:#2196f3;color:white;border-radius:8px;cursor:pointer;width:100%}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>Join Group</h3>
+    <label>Coupon code:</label>
+    <input id="coupon" />
+    <label>Username:</label>
+    <input id="username" />
+    <label>How long will you stay (minutes)?</label>
+    <input id="duration" type="number" min="1" value="30" />
+    <button onclick="joinGroup()">Join</button>
+    <div id="status" style="margin-top:12px"></div>
+    <p style="margin-top:12px"><a href="index.html">← Back</a></p>
+  </div>
+
+  <script>
+    async function joinGroup(){
+      const coupon = document.getElementById('coupon').value.trim().toUpperCase();
+      const username = document.getElementById('username').value.trim();
+      const duration = parseInt(document.getElementById('duration').value) || 30;
+      if(!coupon || !username){ alert('coupon and username required'); return; }
+      const res = await fetch('/api/join_group', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({coupon: coupon, username: username, duration_minutes: duration})
+      });
+      const data = await res.json();
+      if(data.error){
+        document.getElementById('status').innerText = "Error: " + data.error;
+        return;
+      }
+      // Save some info to query and open chat
+      const popup = `group_chat.html?coupon=${coupon}&username=${encodeURIComponent(username)}`;
+      document.getElementById('status').innerHTML = `
+        Joined! Group expires at: ${data.group_expires_at} <br/>
+        Your expiry: ${data.user_expires_at} <br/>
+        <a href="${popup}" target="_blank">Open Chat Window</a>
+      `;
+    }
+  </script>
+</body>
+</html>

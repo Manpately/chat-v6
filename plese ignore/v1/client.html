@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Python Chatroom</title>
+</head>
+<body>
+  <h1>Chatroom (Python server)</h1>
+  <textarea id="chat" rows="10" cols="40" readonly></textarea><br>
+  <input id="msg" type="text" placeholder="Type message..." />
+  <button onclick="sendMessage()">Send</button>
+
+  <script>
+    const ws = new WebSocket("ws://localhost:8000");
+
+    ws.onmessage = (event) => {
+      document.getElementById("chat").value += "Peer: " + event.data + "\n";
+    };
+
+    function sendMessage() {
+      const msg = document.getElementById("msg").value;
+      ws.send(msg);
+      document.getElementById("chat").value += "Me: " + msg + "\n";
+      document.getElementById("msg").value = "";
+    }
+  </script>
+</body>
+</html>

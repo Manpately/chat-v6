@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ChatApp v6 — Home</title>
+<link rel="icon" href="data:;base64,iVBORw0KGgo=">
+<style>
+  :root{
+    --sidebar:#1f2328; --sidebar-2:#14161a; --primary:#5865f2; --muted:#9aa4b2; --bg:#0f1114; --card:#0b0f13;
+    --me:#3b82f6; --other:#2f3338; --accent:#17a2b8;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,Arial;background:linear-gradient(180deg,var(--bg),#071018);color:#e6eef6}
+  .app{display:flex;height:100vh;overflow:hidden}
+  /* Sidebar */
+  .sidebar{width:260px;background:linear-gradient(180deg,var(--sidebar),var(--sidebar-2));padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}
+  .brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px}
+  .hamb{display:none;background:transparent;border:none;color:inherit;font-size:20px;cursor:pointer}
+  .section{background:rgba(0,0,0,0.06);padding:10px;border-radius:10px}
+  .navitem{padding:8px;border-radius:8px;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:10px}
+  .navitem:hover{background:rgba(255,255,255,0.03);color:#fff}
+  .navitem.active{background:rgba(88,101,242,0.12);color:var(--primary)}
+  .list{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+  .list .item{display:flex;align-items:center;gap:10px;padding:6px;border-radius:8px;cursor:pointer;color:var(--muted)}
+  .list .item:hover{background:rgba(255,255,255,0.02);color:#fff}
+  .small{font-size:12px;color:var(--muted)}
+  .spacer{flex:1}
+  .userpanel{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,0.04)}
+  .logout{margin-left:auto;padding:6px 8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer;color:var(--muted)}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:6px 8px;border-radius:8px;color:var(--muted);cursor:pointer}
+  .btn.primary{background:var(--primary);border:none;color:#fff}
+  /* Main area */
+  .main{flex:1;display:flex;flex-direction:column}
+  .topbar{height:64px;display:flex;align-items:center;padding:0 18px;background:linear-gradient(180deg,#0e1316,#0b0f12);border-bottom:1px solid rgba(255,255,255,0.02)}
+  .chat-area{flex:1;display:flex;overflow:hidden}
+  .messages{flex:1;padding:18px;overflow:auto;background:linear-gradient(180deg,#071018,#071018)}
+  .msg-row{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;max-width:80%}
+  .msg-row.me{margin-left:auto;flex-direction:row-reverse}
+  .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;color:white}
+  .bubble{background:var(--other);padding:10px 12px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.4);word-break:break-word}
+  .bubble.me{background:var(--me);color:#fff}
+  .meta{font-size:12px;color:var(--muted);margin-top:4px}
+  .composer{height:80px;padding:10px;border-top:1px solid rgba(255,255,255,0.02);display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,#061018,#061018)}
+  .composer input{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.04);background:#0b1216;color:#e6eef6}
+  .composer button{padding:10px 14px;border-radius:10px;border:none;background:var(--primary);color:white;cursor:pointer}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal{width:420px;background:#0b0f12;padding:18px;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,0.7)}
+  .modal h3{margin:0 0 10px}
+  .modal input{width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:#07121b;color:#e6eef6}
+  .modal .row{display:flex;gap:8px;margin-top:12px}
+  .badge{font-size:12px;background:rgba(255,255,255,0.04);padding:4px 8px;border-radius:8px}
+  /* responsive */
+  @media (max-width:880px){
+    .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:60;transform:translateX(-110%);transition:transform .2s ease;width:78%;max-width:320px}
+    .sidebar.show{transform:translateX(0)}
+    .hamb{display:inline-block;margin-right:14px}
+    .brand{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><button class="hamb" id="hambBtn" onclick="toggleSidebar()">☰</button><div>ChatApp v6</div></div>
+
+    <div class="section">
+      <div class="navitem active" id="nav-global" onclick="switchTo('global')">🌐 Global Chat</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div style="font-size:13px;color:var(--muted)">Direct Messages</div>
+        <button class="btn" onclick="openStartDM()">+ New</button>
+      </div>
+      <div class="list" id="dmList"></div>
+    </div>
+
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;color:var(--muted)">Groups</div>
+        <div>
+          <button class="btn" onclick="openCreateGroup()">+ Create</button>
+          <button class="btn" onclick="openJoinGroup()">+ Join</button>
+        </div>
+      </div>
+      <div class="list" id="groupList"></div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="userpanel">
+      <div style="display:flex;flex-direction:column">
+        <div id="meName" style="font-weight:600"></div>
+        <div class="small" id="meEmail"></div>
+      </div>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+
+  </aside>
+
+  <!-- main -->
+  <main class="main">
+    <div class="topbar">
+      <button class="hamb" id="hambTop" onclick="toggleSidebar()">☰</button>
+      <div id="channelTitle" style="font-weight:700">Global Chat</div>
+      <div style="margin-left:auto;color:var(--muted)" id="channelSub"></div>
+    </div>
+
+    <div class="chat-area">
+      <div class="messages" id="messages"></div>
+    </div>
+
+    <div class="composer">
+      <input id="inputMsg" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage();" />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </main>
+</div>
+
+<!-- Modals -->
+<div class="overlay" id="createOverlay">
+  <div class="modal">
+    <h3>Create Group</h3>
+    <div class="small">Duration in minutes (how long the group will exist)</div>
+    <input id="createDuration" type="number" value="30" min="1" />
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" onclick="createGroup()">Create</button>
+      <button class="btn" onclick="closeCreate()">Cancel</button>
+    </div>
+    <div id="createResult" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div class="overlay" id="joinOverlay">
+  <div class="modal">
+    <h3>Join Group</h3>
+    <div class="small">Enter coupon code and how long you will stay</div>
+    <input id="joinCoupon" placeholder="Coupon (e.g. AB12CD)" />
+    <input id="joinDuration" type="number" value="30" min="1" style="margin-top:8px" />
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" onclick="joinGroup()">Join</button>
+      <button class="btn" onclick="closeJoin()">Cancel</button>
+    </div>
+    <div id="joinResult" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div class="overlay" id="dmOverlay">
+  <div class="modal">
+    <h3>Start Direct Message</h3>
+    <div class="small">Enter the target user's numeric ID (ask them to share their ID)</div>
+    <input id="dmTargetId" placeholder="User ID (e.g. 2)" />
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" onclick="startDM()">Start</button>
+      <button class="btn" onclick="closeDM()">Cancel</button>
+    </div>
+    <div id="dmResult" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------
+   Utilities & state
+   ------------------------------ */
+let token = localStorage.getItem('token');
+let uid = localStorage.getItem('uid');
+if(!token){ location.href = 'login.html'; } // require login
+let current = {type:'global', id:'global'}; // current chat: {type:'global'|'dm'|'group', id: chat_id or coupon}
+let ws = null;
+let wsOpen = false;
+let dmSidebar = []; // {chatid, label}
+let groupsSidebar = []; // {coupon, label}
+let autoScroll = true;
+
+/* Avatar color by username (simple deterministic) */
+function stringToColor(s){
+  let h=0; for(let i=0;i<s.length;i++) h = s.charCodeAt(i) + ((h<<5)-h);
+  const c = Math.abs(h) % 360;
+  return `hsl(${c}deg 60% 45%)`;
+}
+function avatarElement(name){
+  const span = document.createElement('div');
+  span.className='avatar';
+  span.style.background = stringToColor(name);
+  span.textContent = (name||'?')[0].toUpperCase();
+  return span;
+}
+
+/* Timestamp formatting */
+function formatTime(ts){
+  if(!ts) return '';
+  const d = new Date(ts*1000);
+  return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+/* safe text */
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ------------------------------
+   UI wiring & sidebar rendering
+   ------------------------------ */
+document.getElementById('meName').textContent = 'You';
+document.getElementById('meEmail').textContent = '';
+(async function loadProfile(){
+  // We don't have a profile endpoint; use token+uid to show username/email via history request fallback
+  // Attempt to load basic user details from a history call on global or rely on localStorage username
+  try {
+    // If the backend had a user endpoint this is where we'd call it.
+    // We'll just show "User #id" as fallback.
+    document.getElementById('meName').textContent = 'User #' + uid;
+  } catch(e){}
+})();
+
+function renderDMs(){
+  const el = document.getElementById('dmList');
+  el.innerHTML = '';
+  dmSidebar.forEach(d=>{
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:50%;background:${d.color};display:flex;align-items:center;justify-content:center;font-weight:600">${d.initial}</div><div style="display:flex;flex-direction:column"><div style="font-weight:600">${escapeHtml(d.label)}</div><div style="font-size:12px;color:var(--muted)">DM</div></div></div>`;
+    row.onclick = ()=> switchTo('dm', d.chatid);
+    el.appendChild(row);
+  });
+}
+function renderGroups(){
+  const el = document.getElementById('groupList');
+  el.innerHTML = '';
+  groupsSidebar.forEach(g=>{
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div class="badge">${escapeHtml(g.coupon)}</div><div style="display:flex;flex-direction:column"><div style="font-weight:600">${escapeHtml(g.label)}</div><div style="font-size:12px;color:var(--muted)">Group</div></div></div>`;
+    row.onclick = ()=> switchTo('group', g.coupon);
+    el.appendChild(row);
+  });
+}
+
+/* ------------------------------
+   WebSocket connect/disconnect + switching
+   ------------------------------ */
+async function switchTo(type, id){
+  // update active nav
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+  document.getElementById('nav-global').classList.toggle('active', type==='global');
+
+  current = {type, id};
+  document.getElementById('channelTitle').textContent = (type==='global'?'Global Chat': type==='dm' ? `Direct: ${id}` : `Group: ${id}`);
+  // close old ws
+  if(ws){ try{ ws.close(); }catch(e){} ws = null; wsOpen = false; }
+  // load history and open websocket for new chat
+  await loadHistory(type,id);
+  if(type==='global') connectGlobalWS(); 
+  else if(type==='dm') connectDmWS(id);
+  else if(type==='group') connectGroupWS(id);
+  // hide sidebar on mobile
+  if(window.innerWidth <= 880) toggleSidebar(false);
+}
+
+/* load history via /api/history */
+async function loadHistory(type, id){
+  const messagesEl = document.getElementById('messages');
+  messagesEl.innerHTML = '';
+  const payload = {chat_type: type, chat_id: id, token};
+  try{
+    const res = await fetch('/api/history', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    const j = await res.json();
+    if(j.ok && j.messages){
+      j.messages.forEach(m => renderMessage(m.username, m.text, m.timestamp, m.username === ('User #' + uid) || false));
+      // Note: backend saves sender_username for each message; we assume it is correct
+    } else {
+      // no messages
+    }
+  }catch(e){ console.error('history load failed', e); }
+}
+
+/* send message */
+async function sendMessage(){
+  const input = document.getElementById('inputMsg');
+  const text = input.value.trim();
+  if(!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+  const payload = {type:'message', text};
+  ws.send(JSON.stringify(payload));
+  // locally render as 'me'
+  renderMessage('Me', text, Math.floor(Date.now()/1000), true);
+  input.value = '';
+}
+
+/* renderMessage */
+function renderMessage(username, text, ts, isMe){
+  const container = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isMe ? ' me' : '');
+  // avatar
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.style.background = stringToColor(username || 'user');
+  avatar.textContent = (username||'?')[0].toUpperCase();
+  // bubble
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (isMe ? ' me' : '');
+  bubble.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(username)}</div><div>${escapeHtml(text)}</div><div class="meta">${formatTime(ts)}</div>`;
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+/* ------------------------------
+   WebSocket helpers
+   ------------------------------ */
+function wsUrlFor(type, id){
+  if(type==='global') return `ws://${location.hostname}:8000/ws/global?token=${encodeURIComponent(token)}`;
+  if(type==='dm') return `ws://${location.hostname}:8000/ws/dm?token=${encodeURIComponent(token)}&peer_id=${encodeURIComponent(id)}`;
+  if(type==='group') return `ws://${location.hostname}:8000/ws/group?token=${encodeURIComponent(token)}&coupon=${encodeURIComponent(id)}`;
+  return null;
+}
+
+function connectGlobalWS(){
+  const url = wsUrlFor('global','global');
+  openWS(url);
+}
+function connectDmWS(peerId){
+  const url = wsUrlFor('dm', peerId);
+  openWS(url);
+}
+function connectGroupWS(coupon){
+  const url = wsUrlFor('group', coupon);
+  openWS(url);
+}
+
+function openWS(url){
+  if(ws){ try{ ws.close(); }catch(e){} ws=null; }
+  ws = new WebSocket(url);
+  ws.onopen = ()=> { wsOpen=true; console.log('ws open', url); };
+  ws.onmessage = (ev)=> {
+    try{
+      const m = JSON.parse(ev.data);
+      if(m.type === 'history'){
+        // handled earlier via REST usually; but if server sends it, process
+        if(Array.isArray(m.messages)){
+          document.getElementById('messages').innerHTML = '';
+          m.messages.forEach(msg => renderMessage(msg.username, msg.text, msg.timestamp, false));
+        }
+        if(m.group_expires_at) document.getElementById('channelSub').textContent = 'Group expires: ' + new Date(m.group_expires_at*1000).toLocaleString();
+      } else if(m.type === 'message'){
+        const d = m.data || {};
+        renderMessage(d.username, d.text, d.timestamp, false);
+        // if DM, ensure sidebar list includes that partner
+        if(current.type === 'dm'){
+          // already in DM
+        } else if(m.chat_type === 'dm'){
+          // derive chat partner and add to sidebar (best effort)
+          // chat_id format dm:a_b
+          const cid = m.chat_id;
+          if(cid && cid.startsWith('dm:')){
+            const ids = cid.slice(3).split('_');
+            const partner = ids[0] == uid ? ids[1] : ids[0];
+            ensureDMInSidebar(cid, 'User #' + partner, partner);
+          }
+        }
+      } else if(m.type === 'users'){
+        // group membership update
+      } else if(m.type === 'expired' || m.type === 'group_deleted'){
+        alert(m.reason || 'Expired. Returning to join page.');
+        window.location = 'join_group.html';
+      } else if(m.type === 'error'){
+        console.warn('ws error', m.message);
+      }
+    }catch(e){ console.error('ws msg parse', e); }
+  };
+  ws.onclose = ()=> { wsOpen=false; console.log('ws closed'); };
+  ws.onerror = (e)=> console.error('ws error', e);
+}
+
+/* ------------------------------
+   Sidebar helpers: add DM/group items
+   ------------------------------ */
+function ensureDMInSidebar(chatid, label, userId){
+  if(dmSidebar.find(d=>d.chatid===chatid)) return;
+  const initials = label[0] || '?';
+  dmSidebar.unshift({chatid, label, initial:initials, color: stringToColor(label)});
+  renderDMs();
+}
+function ensureGroupInSidebar(coupon){
+  if(groupsSidebar.find(g=>g.coupon===coupon)) return;
+  groupsSidebar.unshift({coupon, label: 'Group ' + coupon});
+  renderGroups();
+}
+
+/* ------------------------------
+   Modals & group APIs
+   ------------------------------ */
+function openCreateGroup(){ document.getElementById('createOverlay').style.display='flex'; }
+function closeCreate(){ document.getElementById('createOverlay').style.display='none'; document.getElementById('createResult').innerHTML=''; }
+async function createGroup(){
+  const dur = parseInt(document.getElementById('createDuration').value) || 30;
+  try{
+    const res = await fetch('/api/create_group',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({duration_minutes:dur})});
+    const j = await res.json();
+    if(j.coupon){
+      document.getElementById('createResult').innerHTML = `<div style="color:#9ee6a0">Created: <strong>${j.coupon}</strong></div>`;
+      ensureGroupInSidebar(j.coupon);
+    } else alert(j.error||'Create failed');
+  }catch(e){ alert('Network error'); console.error(e); }
+}
+
+function openJoinGroup(){ document.getElementById('joinOverlay').style.display='flex'; }
+function closeJoin(){ document.getElementById('joinOverlay').style.display='none'; document.getElementById('joinResult').innerHTML=''; }
+async function joinGroup(){
+  const coupon = document.getElementById('joinCoupon').value.trim().toUpperCase();
+  const dur = parseInt(document.getElementById('joinDuration').value) || 30;
+  if(!coupon){ alert('enter coupon'); return; }
+  try{
+    const res = await fetch('/api/join_group',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({coupon, token, duration_minutes: dur})});
+    const j = await res.json();
+    if(j.ok){
+      document.getElementById('joinResult').innerHTML = `<div style="color:#9ee6a0">Joined group ${coupon}</div>`;
+      ensureGroupInSidebar(coupon);
+    } else alert(j.error || 'Join failed');
+  }catch(e){ alert('Network error'); console.error(e); }
+}
+
+/* DM modal */
+function openStartDM(){ document.getElementById('dmOverlay').style.display='flex'; }
+function closeDM(){ document.getElementById('dmOverlay').style.display='none'; document.getElementById('dmResult').innerHTML=''; }
+function startDM(){
+  const target = document.getElementById('dmTargetId').value.trim();
+  if(!target){ document.getElementById('dmResult').innerText='Enter user id'; return; }
+  const chatid = 'dm:' + (Math.min(uid, target)) + '_' + (Math.max(uid, target));
+  ensureDMInSidebar(chatid, 'User #' + target, target);
+  closeDM();
+  switchTo('dm', target);
+}
+
+/* ------------------------------
+   Logout + sidebar toggle
+   ------------------------------ */
+function logout(){ localStorage.removeItem('token'); localStorage.removeItem('uid'); window.location='login.html'; }
+function toggleSidebar(force){
+  const s = document.getElementById('sidebar');
+  if(typeof force === 'boolean'){ s.classList.toggle('show', force); return; }
+  s.classList.toggle('show');
+}
+
+/* ------------------------------
+   Init: default global connect
+   ------------------------------ */
+window.addEventListener('load', ()=>{
+  switchTo('global','global');
+  // attach hamburger behavior for mobile
+  document.getElementById('hambBtn').onclick = ()=> toggleSidebar();
+  document.getElementById('hambTop').onclick = ()=> toggleSidebar();
+});
+</script>
+</body>
+</html>

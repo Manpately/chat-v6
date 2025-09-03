@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Register — ChatApp v6</title>
+<style>
+  :root{--card:#0b1220;--accent:#2ecc71;--muted:#9aa4b2}
+  body{margin:0;font-family:Inter,Arial;background:linear-gradient(180deg,#07101a,#041018);color:#e6eef6;display:flex;align-items:center;justify-content:center;height:100vh}
+  .card{width:380px;padding:20px;border-radius:12px;background:linear-gradient(180deg,var(--card),#061021);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  h1{margin:0 0 10px}
+  label{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+  input{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #16202b;background:#07121b;color:#e6eef6}
+  button{margin-top:12px;width:100%;padding:10px;border-radius:8px;border:none;background:var(--accent);color:#04210b;font-weight:600;cursor:pointer}
+  .links{margin-top:10px;text-align:center}
+  .links a{color:var(--muted);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Create account</h1>
+    <label>Username</label><input id="username" />
+    <label>Email</label><input id="email" />
+    <label>Phone</label><input id="phone" />
+    <label>Password</label><input id="password" type="password" />
+    <button onclick="register()">Register</button>
+    <div class="links"><a href="login.html">Back to login</a></div>
+  </div>
+
+<script>
+async function register(){
+  const username = document.getElementById('username').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const password = document.getElementById('password').value;
+  if(!username || !email || !phone || !password){ alert('All fields required'); return; }
+  try{
+    const res = await fetch('/api/register', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, email, phone, password})
+    });
+    const j = await res.json();
+    if(j.ok){ localStorage.setItem('token', j.token); localStorage.setItem('uid', j.user_id); window.location='index.html'; }
+    else alert(j.error || 'Registration failed');
+  }catch(err){ alert('Network error'); console.error(err); }
+}
+</script>
+</body>
+</html>
